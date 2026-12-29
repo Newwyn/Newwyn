@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik Biển Xanh</title>
+<meta name="claude:search" content="Game giả lập khối Rubik 3x3 dạng 3D trên nền biển vịnh đá vôi, có hải đồ bảy chặng dạy cách lắp. Người chơi kéo để xoay, xem gợi ý từng bước, tự giải, nhập màu khối thật, và thử các chế độ khó như Thuỷ triều, Bịt mắt, Bão biển, Hải đăng, Kraken với mức Siêu khó. 3D Rubik's cube simulator, speedcubing timer and solver.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Phudu:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sea" aria-label="Khối Rubik 3x3 lơ lửng trên mặt biển. Kéo trên khối để xoay lớp, kéo ngoài khối để đổi góc nhìn."></canvas>
+<div id="ui">
+  <header id="top">
+    <h1>Rubik Biển Xanh</h1>
+    <div id="hud" aria-live="off">
+      <b id="clock">0:00.0</b>
+      <span id="mode">Tự do</span><span id="count">0 lượt</span>
+      <i id="meter" hidden><i></i></i>
+    </div>
+    <div id="tools">
+      <button id="scene" class="round" aria-label="Đổi khung giờ trên biển" title="Đổi khung giờ (Sáng, Hoàng hôn, Đêm)"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="4.2"/><path d="M12 2.5v2M4.6 5.6l1.5 1.4M19.4 5.6L18 7M2.5 12.5h2M19.5 12.5h2M3 18.5q2.2-1.8 4.5 0t4.5 0t4.5 0t4.5 0"/></svg></button>
+      <button id="sound" class="round" aria-label="Âm thanh" aria-pressed="true" title="Bật hoặc tắt âm thanh"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12.500 19V5L7.600 9.500Z"/><path class="on" d="M16 9q2 3 0 6M18.800 6.500q4 5.500 0 11"/><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
+      <button id="home" class="round" aria-label="Về góc nhìn chuẩn, vàng ở trên" title="Về góc nhìn chuẩn (phím Home)"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9ZM12 12l8-4.500M12 12v9M12 12L4 7.500"/></svg></button>
+    </div>
+  </header>
+
+  <div id="stage"><p id="load">Đang thả khối xuống biển…</p><div id="toast" role="status"></div></div>
+
+  <div id="deck">
+    <div id="hint" hidden>
+      <div><p id="hintNote"></p><p id="hintMoves"></p></div>
+      <div class="row"><button id="hintDo" class="main">Làm bước này</button><button id="hintRun">Tự chạy</button><select id="speed" aria-label="Tốc độ tự chạy"><option value="620">Chậm</option><option value="340" selected>Vừa</option><option value="130">Nhanh</option></select><button id="hintEnd">Đóng</button></div>
+    </div>
+    <div id="pad" aria-label="Phím xoay từng mặt"></div>
+    <nav id="dock">
+      <button id="mix"><svg viewBox="0 0 24 24"><path d="M3 7h4l9 10h5M3 17h4l2.600-2.900M13.200 10L16 7h5M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg>Xáo khối</button>
+      <button id="dare" class="hot"><svg viewBox="0 0 24 24"><path d="M12 21q-7-1.500-7-8q0-3.500 3-6q0 3 2 3.500Q10 5.500 14 3q-.5 3.500 2.300 6Q19 11.500 19 14.500Q19 20 12 21Z"/></svg>Thử thách</button>
+      <button id="help"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900Q9 14.500 9 15.500h6q0-1 .5-1.600A6 6 0 0 0 12 3Z"/></svg>Gợi ý</button>
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="M8 5L3.500 9.500L8 14M4 9.500h10.500a5 5 0 0 1 0 10H9"/></svg>Hoàn tác</button>
+      <button id="redo"><svg viewBox="0 0 24 24"><path d="M16 5l4.500 4.500L16 14M20 9.500H9.500a5 5 0 0 0 0 10H15"/></svg>Làm lại</button>
+      <button id="open" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M3 6l6-2.500l6 2.500l6-2.500v14.500L15 20.500L9 18L3 20.500ZM9 3.500V18M15 6v14.500"/></svg>Hải đồ</button>
+    </nav>
+  </div>
+
+  <aside id="panel" aria-label="Hải đồ và hướng dẫn">
+    <div id="tabs" role="tablist">
+      <button role="tab" id="tab-map" aria-controls="p-map" aria-selected="true">Hải đồ</button>
+      <button role="tab" id="tab-net" aria-controls="p-net" aria-selected="false">Mặt trải</button>
+      <button role="tab" id="tab-log" aria-controls="p-log" aria-selected="false">Kỷ lục</button>
+      <button role="tab" id="tab-how" aria-controls="p-how" aria-selected="false">Cách chơi</button>
+      <button id="shut" aria-label="Đóng hải đồ"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <section id="p-map" role="tabpanel" aria-labelledby="tab-map"><div id="mapBox"></div><div id="detail"></div></section>
+    <section id="p-net" role="tabpanel" aria-labelledby="tab-net" hidden>
+      <div id="net"></div>
+      <p id="netSay">Hình trải phẳng của khối theo góc bạn đang nhìn, cập nhật sau mỗi lượt xoay.</p>
+      <div id="colors" hidden></div>
+      <div class="row"><button id="paint" class="main">Nhập khối thật của bạn</button><button id="paintOk" class="main" hidden>Đưa vào khối 3D</button><button id="paintNo" hidden>Bỏ</button></div>
+    </section>
+    <section id="p-log" role="tabpanel" aria-labelledby="tab-log" hidden></section>
+    <section id="p-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+      <h2>Điều khiển</h2>
+      <dl>
+        <dt>Kéo trên khối</dt><dd>Xoay lớp dưới ngón tay, kể cả lớp giữa.</dd>
+        <dt>Kéo ngoài khối</dt><dd>Xoay cả khối. Thả tay thì khối tự vào thế ngay ngắn.</dd>
+        <dt>Bàn phím</dt><dd><kbd>U</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>B</kbd> xoay mặt, <kbd>M</kbd> <kbd>E</kbd> <kbd>S</kbd> xoay lớp giữa. Giữ <kbd>Shift</kbd> để xoay ngược.</dd>
+        <dt>Mũi tên</dt><dd>Lật cả khối. <kbd>Home</kbd> về góc chuẩn.</dd>
+        <dt>Phím tắt</dt><dd><kbd>Cách</kbd> xáo, <kbd>H</kbd> gợi ý, <kbd>Ctrl</kbd> <kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd> <kbd>Y</kbd> làm lại.</dd>
+      </dl>
+      <h2>Đọc công thức</h2>
+      <div id="letters"></div>
+      <p>Chữ đứng một mình là xoay mặt đó một phần tư vòng theo chiều kim đồng hồ, nhìn thẳng vào mặt đó. Thêm dấu phẩy trên như R' là ngược chiều. Thêm số 2 như R2 là nửa vòng.</p>
+      <p>Tên mặt luôn tính theo góc bạn đang nhìn: F là mặt bên trái phía trước, R là mặt bên phải phía trước.</p>
+    </section>
+  </aside>
+</div>
+
+<dialog id="modes" aria-labelledby="modesT">
+  <div class="head"><h2 id="modesT">Chọn thử thách</h2><button class="round" data-close aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="level" role="radiogroup" aria-label="Độ khó"></div>
+  <div id="cards"></div>
+  <p class="fine">Trong thử thách không có gợi ý, tự giải hay hoàn tác. Đồng hồ chạy từ lượt xoay đầu tiên.</p>
+</dialog>
+<dialog id="end" aria-labelledby="endT"><div id="endBody"></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/cube.js"></script>
+<script src="js/map.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
